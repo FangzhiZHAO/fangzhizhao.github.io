@@ -237,7 +237,7 @@ function App() {
     let raf = null;
     const animate = () => {
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(185, 70, 255, 0.92)";
+      ctx.fillStyle = "rgba(17, 17, 17, 0.74)";
 
       // Text lives at the bottom ~87% — push stray particles away
       const textCY = height * 0.87;
