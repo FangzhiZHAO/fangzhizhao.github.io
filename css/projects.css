@@ -84,8 +84,9 @@ h1 {
 .reel iframe {
   display: block;
   width: 100%;
-  aspect-ratio: 9 / 17;
-  border: 1px solid var(--line);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border: 0;
   background: #f3f3f3;
 }
 
