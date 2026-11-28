@@ -3,20 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Fangzhi Zhao works across art, AI, and marketing." />
     <title>Fangzhi Zhao</title>
-    <link rel="stylesheet" href="css/site.css" />
-    <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+    <link rel="canonical" href="https://fangzhizhao.github.io/" />
+    <link rel="stylesheet" href="./css/site.css?v=4" />
+    <script src="./js/app.js?v=4" defer></script>
   </head>
   <body>
-    <div id="root">
-      <main class="loading">
-        <div>
-          <h1>Fangzhi Zhao</h1>
-          <p>Loading new interactive landing page…</p>
+    <header class="site-header shell">
+      <span class="wordmark">Fangzhi Zhao</span>
+      <nav aria-label="Main">
+        <a href="./index.html" aria-current="page">Home</a>
+        <a href="./projects/index.html">Projects</a>
+        <a href="./about/index.html">About</a>
+      </nav>
+    </header>
+
+    <main class="home-main shell">
+      <div class="home-intro">
+        <h1>Fangzhi<br />Zhao</h1>
+        <p>I work across art, AI, and marketing.</p>
+        <a class="primary-link" href="./projects/index.html">View projects <span aria-hidden="true"></span></a>
+      </div>
+
+      <figure class="particle-study">
+        <div class="particle-stage">
+          <div class="globe-fallback" role="img" aria-label="Globe illustration">
+            <span></span><span></span><span></span>
+          </div>
+          <canvas hidden role="img" aria-label="Particle illustration of a globe"></canvas>
         </div>
-      </main>
-    </div>
-    <script src="js/app.js"></script>
+        <figcaption hidden>
+          <div class="particle-controls" role="group" aria-label="Particle shapes">
+            <button type="button" data-shape="globe" aria-pressed="true">Globe</button>
+            <button type="button" data-shape="face" aria-pressed="false">Face</button>
+            <button type="button" data-shape="mac" aria-pressed="false">Macintosh</button>
+            <button type="button" data-shape="pencil" aria-pressed="false">Pencil</button>
+          </div>
+        </figcaption>
+      </figure>
+    </main>
+
+    <footer class="site-footer shell">
+      <span>&copy; 2016&ndash;2026 Fangzhi Zhao</span>
+      <div class="footer-links">
+        <a href="https://marketingos.blog/">Writing</a>
+      </div>
+    </footer>
   </body>
 </html>

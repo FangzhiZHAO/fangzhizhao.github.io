@@ -1,14 +1,11 @@
 # Fangzhi Zhao
 
-This repository hosts Fangzhi Zhao's GitHub Pages website.
+The personal site is hosted on GitHub Pages.
 
-## Pages
+- `/` presents a particle artwork with four selectable shapes.
+- `/projects/` shows selected work.
+- `/about/` contains the bio and links to Writing and the original GitHub page.
 
-- `/` — Main landing page (React (CDN) + interactive particle art)
-- `/about/` — About page scaffold (coming soon)
-- `/first-github-page/` — Archived original page, marked as the very first GitHub page
+Serve the repository root with a static file server to preview the site locally. For example, run `python3 -m http.server 8000` and open `http://localhost:8000`. The site needs no build step.
 
-## External links
-
-- Main portfolio: [fangzhizhao.net](http://fangzhizhao.net)
-- Blog: [marketingos.blog](https://marketingos.blog)
+To add a public GitHub project, add a short entry to `projects/index.html` with the project title, one sentence about what you built, and a link to the repository.
