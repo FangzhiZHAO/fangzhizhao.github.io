@@ -291,6 +291,7 @@ function App() {
     React.createElement(
       "nav", { className: "nav", "aria-label": "Main" },
       React.createElement("a", { href: "https://marketingos.blog", target: "_blank", rel: "noreferrer" }, "Blog"),
+      React.createElement("a", { href: "/projects/" }, "Projects"),
       React.createElement("a", { href: "/about/" }, "About")
     ),
     React.createElement(
