@@ -6,8 +6,8 @@
     <meta name="description" content="Fangzhi Zhao works across art, AI, and marketing." />
     <title>Fangzhi Zhao</title>
     <link rel="canonical" href="https://fangzhizhao.github.io/" />
-    <link rel="stylesheet" href="./css/site.css?v=4" />
-    <script src="./js/app.js?v=4" defer></script>
+    <link rel="stylesheet" href="./css/site.css?v=5" />
+    <script src="./js/app.js?v=5" defer></script>
   </head>
   <body>
     <header class="site-header shell">
@@ -31,16 +31,9 @@
           <div class="globe-fallback" role="img" aria-label="Globe illustration">
             <span></span><span></span><span></span>
           </div>
-          <canvas hidden role="img" aria-label="Particle illustration of a globe"></canvas>
+          <canvas hidden aria-hidden="true"></canvas>
         </div>
-        <figcaption hidden>
-          <div class="particle-controls" role="group" aria-label="Particle shapes">
-            <button type="button" data-shape="globe" aria-pressed="true">Globe</button>
-            <button type="button" data-shape="face" aria-pressed="false">Face</button>
-            <button type="button" data-shape="mac" aria-pressed="false">Macintosh</button>
-            <button type="button" data-shape="pencil" aria-pressed="false">Pencil</button>
-          </div>
-        </figcaption>
+        <figcaption id="particle-hint" class="particle-hint" hidden>Tap or click to change shape.</figcaption>
       </figure>
     </main>
 

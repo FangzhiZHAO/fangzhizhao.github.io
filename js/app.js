@@ -111,30 +111,51 @@ function setUpParticleStudy() {
   const context = canvas.getContext("2d");
   if (!context) return;
 
-  const caption = document.querySelector(".particle-study figcaption");
-  const buttons = [...caption.querySelectorAll("button")];
+  const hint = document.querySelector("#particle-hint");
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const shapes = [
+    { kind: "globe", name: "Globe" },
+    { kind: "face", name: "Face" },
+    { kind: "mac", name: "Macintosh" },
+    { kind: "pencil", name: "Pencil" },
+  ];
   const particleCount = 900;
-  let activeButton = buttons[0];
+  let shapeIndex = 0;
   let currentPoints = [];
+  let pointer = null;
   let frame = 0;
   let width = 0;
   let height = 0;
 
   function draw(points) {
+    const radius = Math.min(width, height) * 0.24;
     context.clearRect(0, 0, width, height);
     for (const [index, point] of points.entries()) {
+      let { x, y } = point;
+      if (pointer) {
+        const dx = x - pointer.x;
+        const dy = y - pointer.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance > 0 && distance < radius) {
+          const push = 0.36 * (radius - distance) ** 2 / radius;
+          x += dx / distance * push;
+          y += dy / distance * push;
+        }
+      }
       const shade = index % 4;
       const size = shade === 0 ? 2.1 : 1.5;
       context.fillStyle = shade < 2 ? "#252525" : "#777";
-      context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+      context.fillRect(x - size / 2, y - size / 2, size, size);
     }
   }
 
   function setShape(animate) {
     cancelAnimationFrame(frame);
-    const points = makePointsForShape(activeButton.dataset.shape, width, height);
+    frame = 0;
+    const { kind, name } = shapes[shapeIndex];
+    const points = makePointsForShape(kind, width, height);
     if (!points.length) return;
+    stage.setAttribute("aria-label", `Change particle shape. Current shape: ${name}.`);
 
     const targets = Array.from({ length: particleCount }, (_, index) =>
       points[Math.floor(index * points.length / particleCount)]
@@ -157,7 +178,7 @@ function setUpParticleStudy() {
         y: from[index].y + (target.y - from[index].y) * eased + ((index % 7) - 3) * 4 * arc,
       }));
       draw(currentPoints);
-      if (progress < 1) frame = requestAnimationFrame(transition);
+      frame = progress < 1 ? requestAnimationFrame(transition) : 0;
     }
 
     frame = requestAnimationFrame(transition);
@@ -167,6 +188,7 @@ function setUpParticleStudy() {
     width = stage.clientWidth;
     height = stage.clientHeight;
     if (!width || !height) return;
+    pointer = null;
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -174,24 +196,50 @@ function setUpParticleStudy() {
     setShape(false);
   }
 
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      if (activeButton === button) return;
-      activeButton.setAttribute("aria-pressed", "false");
-      button.setAttribute("aria-pressed", "true");
-      activeButton = button;
-      canvas.setAttribute("aria-label", `Particle illustration: ${button.textContent}`);
-      setShape(true);
-    });
+  function nextShape() {
+    shapeIndex = (shapeIndex + 1) % shapes.length;
+    setShape(true);
   }
 
+  function clearPointer() {
+    if (!pointer) return;
+    pointer = null;
+    if (!frame) draw(currentPoints);
+  }
+
+  stage.addEventListener("pointermove", (event) => {
+    if (motion.matches) return;
+    const bounds = stage.getBoundingClientRect();
+    pointer = {
+      x: event.clientX - bounds.left - stage.clientLeft,
+      y: event.clientY - bounds.top - stage.clientTop,
+    };
+    if (!frame) draw(currentPoints);
+  });
+  stage.addEventListener("pointerleave", clearPointer);
+  stage.addEventListener("pointercancel", clearPointer);
+  stage.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") clearPointer();
+  });
+  stage.addEventListener("click", nextShape);
+  stage.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    if (!event.repeat) nextShape();
+  });
+
+  stage.setAttribute("role", "button");
+  stage.tabIndex = 0;
+  stage.setAttribute("aria-describedby", hint.id);
   resize();
   stage.querySelector(".globe-fallback").hidden = true;
   canvas.hidden = false;
-  caption.hidden = false;
+  hint.hidden = false;
   window.addEventListener("resize", resize);
   motion.addEventListener("change", () => {
-    if (motion.matches) setShape(false);
+    if (!motion.matches) return;
+    pointer = null;
+    setShape(false);
   });
 }
 

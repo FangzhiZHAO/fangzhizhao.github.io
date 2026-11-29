@@ -2,7 +2,7 @@
 
 The personal site is hosted on GitHub Pages.
 
-- `/` presents a particle artwork with four selectable shapes.
+- `/` presents particle artwork that reacts to pointer movement. Click, tap, or use Enter or Space to cycle through four shapes.
 - `/projects/` shows selected work.
 - `/about/` contains the bio and links to Writing and the original GitHub page.
 
