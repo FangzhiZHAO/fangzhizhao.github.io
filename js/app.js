@@ -1,6 +1,3 @@
-const { useEffect, useRef, useState } = React;
-
-// ── Rounded-rect helper (cross-browser) ───────────────────────────────────────
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -16,10 +13,8 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.stroke();
 }
 
-// ── Particle shape drawing ────────────────────────────────────────────────────
-function makePointsForShape(kind, width, height, isMobile) {
-  // Canvas fits inside the top ~48% of the screen
-  const sz = Math.floor(Math.min(width * 0.54, height * 0.48, 510));
+function makePointsForShape(kind, width, height) {
+  const sz = Math.max(1, Math.floor(Math.min(width * 0.9, height * 0.9, 510)));
   const off = document.createElement("canvas");
   off.width = sz; off.height = sz;
   const ctx = off.getContext("2d");
@@ -96,12 +91,9 @@ function makePointsForShape(kind, width, height, isMobile) {
 
   const data = ctx.getImageData(0, 0, sz, sz).data;
   const points = [];
-  const step = isMobile ? 6 : 4;
-
-  // Center the shape vertically between the nav (~60px) and the text (~87% down)
-  const midpoint = (60 + height * 0.82) / 2;   // midpoint of the usable zone
+  const step = Math.max(2, Math.round(sz / 110));
   const offX = (width - sz) / 2;
-  const offY = Math.max(60, Math.floor(midpoint - sz / 2));
+  const offY = (height - sz) / 2;
 
   for (let y = 0; y < sz; y += step) {
     for (let x = 0; x < sz; x += step) {
@@ -113,205 +105,168 @@ function makePointsForShape(kind, width, height, isMobile) {
   return points;
 }
 
-// ── Independent word cycler with type-delete animation ───────────────────────
-function useWordCycler(words, holdMs, initialDelayMs) {
-  const [display, setDisplay] = useState(words[0]);
-  const [cycling, setCycling] = useState(false);
-  const s = useRef({ phase: "hold", wIdx: 0, chars: words[0].length });
+function setUpParticleStudy() {
+  const stage = document.querySelector(".particle-stage");
+  const canvas = stage.querySelector("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) return;
 
-  useEffect(() => {
-    let t;
-    const step = () => {
-      const st = s.current;
-      const cur  = words[st.wIdx];
-      const nIdx = (st.wIdx + 1) % words.length;
-      const next = words[nIdx];
+  const header = document.querySelector(".site-header");
+  const intro = document.querySelector(".home-intro");
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const shapes = ["globe", "face", "mac", "pencil"];
+  const particleCount = 900;
+  const cycleInterval = 3800;
+  let shapeIndex = 0;
+  let currentPoints = [];
+  let cycleTimer = 0;
+  let frame = 0;
+  let width = 0;
+  let height = 0;
+  let fieldTop = 0;
+  let fieldHeight = 0;
 
-      if (st.phase === "hold") {
-        st.phase = "del";
-        setCycling(false);
-        t = setTimeout(step, holdMs);
-      } else if (st.phase === "del") {
-        setCycling(true);
-        st.chars = Math.max(0, st.chars - 1);
-        setDisplay(cur.slice(0, st.chars));
-        if (st.chars === 0) {
-          st.phase = "type";
-          t = setTimeout(step, 90);
-        } else {
-          t = setTimeout(step, 52);
-        }
-      } else if (st.phase === "type") {
-        setCycling(true);
-        st.chars = Math.min(next.length, st.chars + 1);
-        setDisplay(next.slice(0, st.chars));
-        if (st.chars === next.length) {
-          st.wIdx = nIdx;
-          st.phase = "hold";
-          setCycling(false);
-          t = setTimeout(step, holdMs);
-        } else {
-          t = setTimeout(step, 65);
-        }
-      }
-    };
+  function draw(points) {
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = "#000";
+    for (const [index, point] of points.entries()) {
+      const radius = index % 4 === 0 ? 1.15 : 0.85;
+      context.beginPath();
+      context.arc(point.x, point.y, radius, 0, 2 * Math.PI);
+      context.fill();
+    }
+  }
 
-    t = setTimeout(step, initialDelayMs);
-    return () => clearTimeout(t);
-  }, []);
+  function setShape(animate) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    const points = makePointsForShape(shapes[shapeIndex], width, fieldHeight);
+    if (!points.length) return;
 
-  return { text: display || "\u00a0", cycling };
+    const targets = Array.from({ length: particleCount }, (_, index) => {
+      const point = points[Math.floor(index * points.length / particleCount)];
+      return { x: point.x, y: point.y + fieldTop };
+    });
+
+    if (!animate || !currentPoints.length) {
+      currentPoints = targets;
+      draw(currentPoints);
+      return;
+    }
+
+    const start = performance.now();
+    const from = currentPoints;
+    function transition(now) {
+      const progress = Math.min(1, (now - start) / 650);
+      const eased = 1 - (1 - progress) ** 3;
+      const spread = Math.sin(Math.PI * progress) ** 2;
+      const spreadX = Math.min(width * 0.72, 950) * spread;
+      const spreadY = fieldHeight * 0.30 * spread;
+      currentPoints = targets.map((target, index) => {
+        const driftX = ((index * 37) % particleCount) / particleCount - 0.5;
+        const driftY = ((index * 53) % particleCount) / particleCount - 0.5;
+        return {
+          x: from[index].x + (target.x - from[index].x) * eased + driftX * spreadX,
+          y: from[index].y + (target.y - from[index].y) * eased + driftY * spreadY,
+        };
+      });
+      draw(currentPoints);
+      frame = progress < 1 ? requestAnimationFrame(transition) : 0;
+    }
+
+    frame = requestAnimationFrame(transition);
+  }
+
+  function resize() {
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    if (!width || !height) return;
+    const stageTop = stage.getBoundingClientRect().top;
+    fieldTop = header.getBoundingClientRect().bottom - stageTop + 12;
+    fieldHeight = Math.max(1, intro.getBoundingClientRect().top - stageTop - fieldTop - 12);
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    setShape(false);
+  }
+
+  function syncCycle() {
+    clearInterval(cycleTimer);
+    if (motion.matches || document.hidden) {
+      if (frame) setShape(false);
+      return;
+    }
+    cycleTimer = setInterval(() => {
+      shapeIndex = (shapeIndex + 1) % shapes.length;
+      setShape(true);
+    }, cycleInterval);
+  }
+
+  resize();
+  stage.querySelector(".globe-fallback").hidden = true;
+  canvas.hidden = false;
+  syncCycle();
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", syncCycle);
+  motion.addEventListener("change", syncCycle);
 }
 
-// ── Language word banks ───────────────────────────────────────────────────────
-const ART_WORDS  = ["Art",       "Arte",        "\u82b8\u8853",                                  "Kunst",       "\u0641\u0646",                                              "\u041c\u0438\u0441\u0442\u0435\u0446\u0442\u0432\u043e", "\u827a\u672f"];
-const TECH_WORDS = ["Technology","Tecnolog\u00eda","\u30c6\u30af\u30ce\u30ed\u30b8\u30fc",       "Technologie", "\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a\u0627",   "\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0456\u044f", "\u6280\u672f"];
-const MKT_WORDS  = ["Marketing", "Marketing",   "\u30de\u30fc\u30b1\u30c6\u30a3\u30f3\u30b0",   "Marketing",   "\u062a\u0633\u0648\u064a\u0642",                           "\u041c\u0430\u0440\u043a\u0435\u0442\u0438\u043d\u0433",   "\u8425\u9500"];
+function setUpTagline() {
+  const terms = [...document.querySelectorAll(".tagline-term bdi")];
+  const translations = [
+    ["en", "Art", "Technology", "Marketing"],
+    ["es", "Arte", "Tecnología", "Marketing"],
+    ["ja", "芸術", "テクノロジー", "マーケティング"],
+    ["de", "Kunst", "Technologie", "Marketing"],
+    ["ar", "فن", "تكنولوجيا", "تسويق"],
+    ["uk", "Мистецтво", "Технологія", "Маркетинг"],
+    ["zh-Hans", "艺术", "技术", "营销"],
+  ];
+  const startDelays = [2200, 3800, 5400];
+  const holdDelays = [2400, 2900, 3400];
+  const timers = [];
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// ── App ───────────────────────────────────────────────────────────────────────
-const SHAPES = ["globe", "face", "mac", "pencil"];
+  function syncTagline() {
+    terms.forEach((term, index) => {
+      clearTimeout(timers[index]);
+      const original = translations[0][index + 1];
+      term.lang = "en";
+      term.textContent = original;
+      if (motion.matches || document.hidden) return;
 
-function App() {
-  const canvasRef = useRef(null);
-  const art  = useWordCycler(ART_WORDS,  2400, 2000);
-  const tech = useWordCycler(TECH_WORDS, 2900, 3800);
-  const mkt  = useWordCycler(MKT_WORDS,  3400, 5600);
+      let languageIndex = 0;
+      let length = original.length;
+      let erasing = true;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    let width = window.innerWidth, height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let isMobile = width <= 768;
-    let shapeIndex = 0;
+      function tick() {
+        const [language, ...words] = translations[languageIndex];
+        const word = words[index];
+        length += erasing ? -1 : 1;
+        term.lang = language;
+        term.textContent = word.slice(0, length) || "\u00a0";
 
-    const particleCount = isMobile ? 700 : 1300;
-    const particles = Array.from({ length: particleCount }).map(() => ({
-      x: Math.random() * width, y: Math.random() * height,
-      vx: 0, vy: 0, tx: width / 2, ty: height / 2,
-    }));
-
-    const assignTargets = () => {
-      const targets = makePointsForShape(SHAPES[shapeIndex], width, height, isMobile);
-      // Fisher-Yates shuffle so every region of the shape gets particle coverage,
-      // not just the top rows (which come first in the row-major canvas scan).
-      for (let i = targets.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const tmp = targets[i]; targets[i] = targets[j]; targets[j] = tmp;
-      }
-      for (let i = 0; i < particles.length; i++) {
-        const t = targets[i % targets.length];
-        particles[i].tx = t.x; particles[i].ty = t.y;
-      }
-    };
-
-    const mouse = { x: -9999, y: -9999, active: false };
-
-    const setSize = () => {
-      width = window.innerWidth; height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      isMobile = width <= 768;
-      canvas.width  = Math.floor(width  * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width  = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      assignTargets();
-    };
-
-    setSize();
-
-    const onMove  = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; };
-    const onTouch = () => { mouse.active = false; };
-    const onLeave = () => { mouse.active = false; };
-    window.addEventListener("resize", setSize);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("touchmove", onTouch, { passive: true });
-    window.addEventListener("mouseleave", onLeave);
-
-    const shapeTimer = setInterval(() => {
-      shapeIndex = (shapeIndex + 1) % SHAPES.length;
-      assignTargets();
-    }, isMobile ? 4200 : 3800);
-
-    let raf = null;
-    const animate = () => {
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(17, 17, 17, 0.74)";
-
-      // Text lives at the bottom ~87% — push stray particles away
-      const textCY = height * 0.87;
-      const safW = isMobile ? 220 : 380, safH = isMobile ? 55 : 70;
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        // Stronger spring so shapes form quickly and fully
-        p.vx += (p.tx - p.x) * 0.013;
-        p.vy += (p.ty - p.y) * 0.013;
-
-        if (mouse.active && !isMobile) {
-          const mx = p.x - mouse.x, my = p.y - mouse.y;
-          const d2 = mx * mx + my * my, R = 110;
-          if (d2 < R * R) {
-            const push = (R * R - d2) / (R * R);
-            const a = Math.atan2(my, mx);
-            p.vx += Math.cos(a) * push * 1.2;
-            p.vy += Math.sin(a) * push * 1.2;
-          }
+        let delay = erasing ? 52 : 65;
+        if (erasing && length === 0) {
+          languageIndex = (languageIndex + 1) % translations.length;
+          erasing = false;
+          delay = 90;
+        } else if (!erasing && length === word.length) {
+          erasing = true;
+          delay = holdDelays[index];
         }
-
-        if (Math.abs(p.x - width * 0.5) < safW && Math.abs(p.y - textCY) < safH) {
-          p.vx += (p.x >= width * 0.5 ? 0.7 : -0.7);
-          p.vy -= 0.5;
-        }
-
-        p.vx *= 0.84; p.vy *= 0.84;
-        p.x  += p.vx; p.y  += p.vy;
-        ctx.fillRect(p.x, p.y, isMobile ? 1.8 : 2.2, isMobile ? 1.8 : 2.2);
+        timers[index] = setTimeout(tick, delay);
       }
 
-      raf = requestAnimationFrame(animate);
-    };
+      timers[index] = setTimeout(tick, startDelays[index]);
+    });
+  }
 
-    animate();
-
-    return () => {
-      cancelAnimationFrame(raf);
-      clearInterval(shapeTimer);
-      window.removeEventListener("resize", setSize);
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("touchmove", onTouch);
-      window.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  return React.createElement(
-    "div", { className: "site" },
-    React.createElement("canvas", { ref: canvasRef, "aria-hidden": "true" }),
-    React.createElement(
-      "nav", { className: "nav", "aria-label": "Main" },
-      React.createElement("a", { href: "https://marketingos.blog", target: "_blank", rel: "noreferrer" }, "Blog"),
-      React.createElement("a", { href: "/projects/" }, "Projects"),
-      React.createElement("a", { href: "/about/" }, "About")
-    ),
-    React.createElement(
-      "main", { className: "centerpiece" },
-      React.createElement(
-        "div", { className: "center-card" },
-        React.createElement("h1", null, "Fangzhi Zhao"),
-        React.createElement(
-          "p", { className: "tagline", dir: "ltr" },
-          React.createElement("span", { className: art.cycling  ? "word cycling" : "word" }, art.text),
-          React.createElement("span", { className: "sep" }, ". "),
-          React.createElement("span", { className: tech.cycling ? "word cycling" : "word" }, tech.text),
-          React.createElement("span", { className: "sep" }, ". "),
-          React.createElement("span", { className: mkt.cycling  ? "word cycling" : "word" }, mkt.text),
-          React.createElement("span", { className: "sep" }, ".")
-        )
-      )
-    ),
-    React.createElement("footer", { className: "footer" }, "\u00a9 2016\u20132026 Fangzhi Zhao")
-  );
+  syncTagline();
+  document.addEventListener("visibilitychange", syncTagline);
+  motion.addEventListener("change", syncTagline);
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+setUpParticleStudy();
+setUpTagline();
