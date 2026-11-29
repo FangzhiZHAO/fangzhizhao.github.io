@@ -130,9 +130,11 @@ function setUpParticleStudy() {
     context.clearRect(0, 0, width, height);
     for (const [index, point] of points.entries()) {
       const shade = index % 4;
-      const size = shade === 0 ? 2.1 : 1.5;
-      context.fillStyle = shade < 2 ? "#252525" : "#777";
-      context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+      const radius = shade === 0 ? 1.15 : 0.85;
+      context.fillStyle = shade < 2 ? "#1c1c1c" : "#646464";
+      context.beginPath();
+      context.arc(point.x, point.y, radius, 0, 2 * Math.PI);
+      context.fill();
     }
   }
 
