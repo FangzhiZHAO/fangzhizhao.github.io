@@ -111,6 +111,8 @@ function setUpParticleStudy() {
   const context = canvas.getContext("2d");
   if (!context) return;
 
+  const header = document.querySelector(".site-header");
+  const intro = document.querySelector(".home-intro");
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const shapes = ["globe", "face", "mac", "pencil"];
   const particleCount = 900;
@@ -121,6 +123,8 @@ function setUpParticleStudy() {
   let frame = 0;
   let width = 0;
   let height = 0;
+  let fieldTop = 0;
+  let fieldHeight = 0;
 
   function draw(points) {
     context.clearRect(0, 0, width, height);
@@ -135,12 +139,13 @@ function setUpParticleStudy() {
   function setShape(animate) {
     cancelAnimationFrame(frame);
     frame = 0;
-    const points = makePointsForShape(shapes[shapeIndex], width, height);
+    const points = makePointsForShape(shapes[shapeIndex], width, fieldHeight);
     if (!points.length) return;
 
-    const targets = Array.from({ length: particleCount }, (_, index) =>
-      points[Math.floor(index * points.length / particleCount)]
-    );
+    const targets = Array.from({ length: particleCount }, (_, index) => {
+      const point = points[Math.floor(index * points.length / particleCount)];
+      return { x: point.x, y: point.y + fieldTop };
+    });
 
     if (!animate || !currentPoints.length) {
       currentPoints = targets;
@@ -153,11 +158,17 @@ function setUpParticleStudy() {
     function transition(now) {
       const progress = Math.min(1, (now - start) / 650);
       const eased = 1 - (1 - progress) ** 3;
-      const arc = Math.sin(Math.PI * progress);
-      currentPoints = targets.map((target, index) => ({
-        x: from[index].x + (target.x - from[index].x) * eased,
-        y: from[index].y + (target.y - from[index].y) * eased + ((index % 7) - 3) * 4 * arc,
-      }));
+      const spread = Math.sin(Math.PI * progress) ** 2;
+      const spreadX = Math.min(width * 0.72, 950) * spread;
+      const spreadY = fieldHeight * 0.30 * spread;
+      currentPoints = targets.map((target, index) => {
+        const driftX = ((index * 37) % particleCount) / particleCount - 0.5;
+        const driftY = ((index * 53) % particleCount) / particleCount - 0.5;
+        return {
+          x: from[index].x + (target.x - from[index].x) * eased + driftX * spreadX,
+          y: from[index].y + (target.y - from[index].y) * eased + driftY * spreadY,
+        };
+      });
       draw(currentPoints);
       frame = progress < 1 ? requestAnimationFrame(transition) : 0;
     }
@@ -169,6 +180,9 @@ function setUpParticleStudy() {
     width = stage.clientWidth;
     height = stage.clientHeight;
     if (!width || !height) return;
+    const stageTop = stage.getBoundingClientRect().top;
+    fieldTop = header.getBoundingClientRect().bottom - stageTop + 12;
+    fieldHeight = Math.max(1, intro.getBoundingClientRect().top - stageTop - fieldTop - 12);
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
