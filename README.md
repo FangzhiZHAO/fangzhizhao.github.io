@@ -2,9 +2,11 @@
 
 The personal site is hosted on GitHub Pages.
 
-- `/` presents full-screen particle artwork that automatically cycles through four shapes. With reduced motion enabled, it shows a still shape.
+- `/` presents full-screen particle artwork that automatically cycles through four shapes, with a rotating multilingual tagline. With reduced motion enabled, it shows a still shape and the English tagline.
 - `/projects/` shows selected work.
-- `/about/` contains the bio and links to Writing and the original GitHub page.
+- `/about/` contains the bio and a link to the original GitHub page.
+
+Writing links to MarketingOS from the main navigation.
 
 Serve the repository root with a static file server to preview the site locally. For example, run `python3 -m http.server 8000` and open `http://localhost:8000`. The site needs no build step.
 

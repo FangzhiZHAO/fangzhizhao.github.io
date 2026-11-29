@@ -128,10 +128,9 @@ function setUpParticleStudy() {
 
   function draw(points) {
     context.clearRect(0, 0, width, height);
+    context.fillStyle = "#000";
     for (const [index, point] of points.entries()) {
-      const shade = index % 4;
-      const radius = shade === 0 ? 1.15 : 0.85;
-      context.fillStyle = shade < 2 ? "#1c1c1c" : "#646464";
+      const radius = index % 4 === 0 ? 1.15 : 0.85;
       context.beginPath();
       context.arc(point.x, point.y, radius, 0, 2 * Math.PI);
       context.fill();
@@ -213,4 +212,61 @@ function setUpParticleStudy() {
   motion.addEventListener("change", syncCycle);
 }
 
+function setUpTagline() {
+  const terms = [...document.querySelectorAll(".tagline-term bdi")];
+  const translations = [
+    ["en", "Art", "Technology", "Marketing"],
+    ["es", "Arte", "Tecnología", "Marketing"],
+    ["ja", "芸術", "テクノロジー", "マーケティング"],
+    ["de", "Kunst", "Technologie", "Marketing"],
+    ["ar", "فن", "تكنولوجيا", "تسويق"],
+    ["uk", "Мистецтво", "Технологія", "Маркетинг"],
+    ["zh-Hans", "艺术", "技术", "营销"],
+  ];
+  const startDelays = [2200, 3800, 5400];
+  const holdDelays = [2400, 2900, 3400];
+  const timers = [];
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function syncTagline() {
+    terms.forEach((term, index) => {
+      clearTimeout(timers[index]);
+      const original = translations[0][index + 1];
+      term.lang = "en";
+      term.textContent = original;
+      if (motion.matches || document.hidden) return;
+
+      let languageIndex = 0;
+      let length = original.length;
+      let erasing = true;
+
+      function tick() {
+        const [language, ...words] = translations[languageIndex];
+        const word = words[index];
+        length += erasing ? -1 : 1;
+        term.lang = language;
+        term.textContent = word.slice(0, length) || "\u00a0";
+
+        let delay = erasing ? 52 : 65;
+        if (erasing && length === 0) {
+          languageIndex = (languageIndex + 1) % translations.length;
+          erasing = false;
+          delay = 90;
+        } else if (!erasing && length === word.length) {
+          erasing = true;
+          delay = holdDelays[index];
+        }
+        timers[index] = setTimeout(tick, delay);
+      }
+
+      timers[index] = setTimeout(tick, startDelays[index]);
+    });
+  }
+
+  syncTagline();
+  document.addEventListener("visibilitychange", syncTagline);
+  motion.addEventListener("change", syncTagline);
+}
+
 setUpParticleStudy();
+setUpTagline();
