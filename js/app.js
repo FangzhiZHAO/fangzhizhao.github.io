@@ -111,57 +111,38 @@ function setUpParticleStudy() {
   const context = canvas.getContext("2d");
   if (!context) return;
 
-  const hint = document.querySelector("#particle-hint");
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const shapes = [
-    { kind: "globe", name: "Globe" },
-    { kind: "face", name: "Face" },
-    { kind: "mac", name: "Macintosh" },
-    { kind: "pencil", name: "Pencil" },
-  ];
+  const shapes = ["globe", "face", "mac", "pencil"];
   const particleCount = 900;
+  const cycleInterval = 3800;
   let shapeIndex = 0;
   let currentPoints = [];
-  let pointer = null;
+  let cycleTimer = 0;
   let frame = 0;
   let width = 0;
   let height = 0;
 
   function draw(points) {
-    const radius = Math.min(width, height) * 0.24;
     context.clearRect(0, 0, width, height);
     for (const [index, point] of points.entries()) {
-      let { x, y } = point;
-      if (pointer) {
-        const dx = x - pointer.x;
-        const dy = y - pointer.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance > 0 && distance < radius) {
-          const push = 0.36 * (radius - distance) ** 2 / radius;
-          x += dx / distance * push;
-          y += dy / distance * push;
-        }
-      }
       const shade = index % 4;
       const size = shade === 0 ? 2.1 : 1.5;
       context.fillStyle = shade < 2 ? "#252525" : "#777";
-      context.fillRect(x - size / 2, y - size / 2, size, size);
+      context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
     }
   }
 
   function setShape(animate) {
     cancelAnimationFrame(frame);
     frame = 0;
-    const { kind, name } = shapes[shapeIndex];
-    const points = makePointsForShape(kind, width, height);
+    const points = makePointsForShape(shapes[shapeIndex], width, height);
     if (!points.length) return;
-    stage.setAttribute("aria-label", `Change particle shape. Current shape: ${name}.`);
 
     const targets = Array.from({ length: particleCount }, (_, index) =>
       points[Math.floor(index * points.length / particleCount)]
     );
 
-    if (!animate || motion.matches || !currentPoints.length) {
+    if (!animate || !currentPoints.length) {
       currentPoints = targets;
       draw(currentPoints);
       return;
@@ -188,7 +169,6 @@ function setUpParticleStudy() {
     width = stage.clientWidth;
     height = stage.clientHeight;
     if (!width || !height) return;
-    pointer = null;
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -196,51 +176,25 @@ function setUpParticleStudy() {
     setShape(false);
   }
 
-  function nextShape() {
-    shapeIndex = (shapeIndex + 1) % shapes.length;
-    setShape(true);
+  function syncCycle() {
+    clearInterval(cycleTimer);
+    if (motion.matches || document.hidden) {
+      if (frame) setShape(false);
+      return;
+    }
+    cycleTimer = setInterval(() => {
+      shapeIndex = (shapeIndex + 1) % shapes.length;
+      setShape(true);
+    }, cycleInterval);
   }
 
-  function clearPointer() {
-    if (!pointer) return;
-    pointer = null;
-    if (!frame) draw(currentPoints);
-  }
-
-  stage.addEventListener("pointermove", (event) => {
-    if (motion.matches) return;
-    const bounds = stage.getBoundingClientRect();
-    pointer = {
-      x: event.clientX - bounds.left - stage.clientLeft,
-      y: event.clientY - bounds.top - stage.clientTop,
-    };
-    if (!frame) draw(currentPoints);
-  });
-  stage.addEventListener("pointerleave", clearPointer);
-  stage.addEventListener("pointercancel", clearPointer);
-  stage.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") clearPointer();
-  });
-  stage.addEventListener("click", nextShape);
-  stage.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    if (!event.repeat) nextShape();
-  });
-
-  stage.setAttribute("role", "button");
-  stage.tabIndex = 0;
-  stage.setAttribute("aria-describedby", hint.id);
   resize();
   stage.querySelector(".globe-fallback").hidden = true;
   canvas.hidden = false;
-  hint.hidden = false;
+  syncCycle();
   window.addEventListener("resize", resize);
-  motion.addEventListener("change", () => {
-    if (!motion.matches) return;
-    pointer = null;
-    setShape(false);
-  });
+  document.addEventListener("visibilitychange", syncCycle);
+  motion.addEventListener("change", syncCycle);
 }
 
 setUpParticleStudy();

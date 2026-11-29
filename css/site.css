@@ -97,9 +97,9 @@ button:focus-visible {
 .home-intro h1,
 .page-intro h1 {
   margin: 0;
-  font-size: clamp(4rem, 10vw, 9rem);
-  line-height: 0.88;
-  letter-spacing: -0.078em;
+  font-size: clamp(4rem, 9.5vw, 8.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
 }
 
 .home-intro p {
@@ -142,8 +142,6 @@ button:focus-visible {
   place-items: center;
   aspect-ratio: 6 / 5;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--panel) radial-gradient(#d6d6d6 0.7px, transparent 0.7px) 50% 50% / 16px 16px;
 }
 
 .particle-stage canvas {
@@ -170,22 +168,6 @@ button:focus-visible {
 
 .globe-fallback span:nth-child(2) { inset: 36% 0; }
 .globe-fallback span:nth-child(3) { inset: 12% 12%; }
-
-.particle-stage[role="button"] {
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.particle-stage:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-
-.particle-hint {
-  padding-top: 0.75rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
 
 .page-main { padding-block: clamp(2rem, 6vw, 6rem); }
 
@@ -235,7 +217,7 @@ button:focus-visible {
 .about-name h2 {
   margin: 0;
   font-size: clamp(1.5rem, 3vw, 2.5rem);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
